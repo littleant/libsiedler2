@@ -59,4 +59,17 @@ BOOST_AUTO_TEST_CASE(ConvertsSpecificChars)
     BOOST_TEST(static_cast<uint8_t>(libsiedler2::AnsiToOem("\xDF")[0]) == 0xE1);
 }
 
+BOOST_AUTO_TEST_CASE(ConvertsFirstHighChar)
+{
+    BOOST_TEST(libsiedler2::OemToAnsi("\x80") == "\xC7");
+    BOOST_TEST(libsiedler2::AnsiToOem("\xC7") == "\x80");
+}
+
+BOOST_AUTO_TEST_CASE(ReplacesUnknownChars)
+{
+    // Euro sign and a block character
+    BOOST_TEST(libsiedler2::AnsiToOem("a\x80z") == "a?z");
+    BOOST_TEST(libsiedler2::OemToAnsi("a\xDBz") == "a?z");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

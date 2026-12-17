@@ -8,6 +8,9 @@
 
 namespace libsiedler2 {
 
+/// Used for characters that don't exist in the other code page
+constexpr char unknownChar = '?';
+
 /// Konvertiertabelle von ANSI nach OEM, beginnend bei char 128
 static const std::array<uint8_t, 128> ansi2oem_tab = {
   /*0080:*/ 0x00, 0x00, 0x00, 0x9F, 0x00, 0x00, 0x00, 0xD8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -30,9 +33,11 @@ std::string AnsiToOem(const std::string& from)
         auto C = (uint8_t)from[x];
 
         // ab char 128 nötig
-        if(C > 128)
-            result[x] = (char)ansi2oem_tab[C & 0x7F];
-        else
+        if(C >= 128)
+        {
+            const uint8_t oemChar = ansi2oem_tab[C & 0x7F];
+            result[x] = oemChar ? static_cast<char>(oemChar) : unknownChar;
+        } else
             result[x] = from[x];
     }
     return result;
@@ -45,8 +50,9 @@ std::string OemToAnsi(const std::string& from)
     // und string umwandeln
     for(uint32_t x = 0; x < from.size(); ++x)
     {
-        if((uint8_t)from[x] > 128)
+        if((uint8_t)from[x] >= 128)
         {
+            result[x] = unknownChar;
             for(int i = 0x83; i < 256; ++i)
             {
                 if((uint8_t)from[x] == ansi2oem_tab[i - 0x80])
