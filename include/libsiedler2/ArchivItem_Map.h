@@ -62,6 +62,7 @@ public:
 
     /// Return the map header
     const ArchivItem_Map_Header& getHeader() const;
+    ArchivItem_Map_Header& getHeader();
 
     /// Get a layer of the map
     const std::vector<uint8_t>& getLayer(MapLayer type) const;

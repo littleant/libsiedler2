@@ -11,12 +11,31 @@
 #include <string>
 
 namespace libsiedler2 {
+/// Connected land or water on a map. Used by the original game, e.g. for ships
+struct MapArea
+{
+    enum class Type : uint8_t
+    {
+        Unused = 0,
+        Land = 1,
+        Water = 2
+    };
+    Type type = Type::Unused;
+    /// First point of the area
+    uint16_t x = 0, y = 0;
+    /// Number of points
+    uint32_t size = 0;
+};
+
 /// Klasse für einen Mapheader.
 class ArchivItem_Map_Header : public ArchivItem
 {
 public:
     /// Maximum number of players supported in the map header
     static constexpr unsigned maxPlayers = 7; // S2 supports only 7 players
+
+    /// Number of entries in the list of areas
+    static constexpr unsigned maxAreas = 250;
 
     ArchivItem_Map_Header();
     ~ArchivItem_Map_Header() override;
@@ -45,6 +64,14 @@ public:
     void setPlayerHQ(uint32_t player, uint16_t x, uint16_t y);
     void getPlayerHQ(uint32_t player, uint16_t& x, uint16_t& y) const;
 
+    /// Get an entry of the list of areas
+    MapArea getArea(unsigned index) const;
+    void setArea(unsigned index, const MapArea& area);
+
+    /// The original editor marks maps that can't be played. Other editors may set this for valid maps too
+    bool isMarkedInvalid() const { return isInvalid != 0; }
+    void setMarkedInvalid(bool invalid) { isInvalid = invalid ? 1 : 0; }
+
     bool hasExtraWord() const { return hasExtraWord_; }
 
 private:
@@ -56,8 +83,9 @@ private:
     std::array<uint16_t, maxPlayers> playerHQx{}, playerHQy{};
     uint8_t isInvalid = 0;
     std::array<uint8_t, maxPlayers> playerFaces{};
-    /// 250 entries with: uint8 Type(0:Unused, 1:water, 2:land), uint16 x,y, uint32 size
-    std::array<uint8_t, 250 * 9> areaInfos{};
+    /// Entries with: uint8 type, uint16 x,y, uint32 size
+    static constexpr unsigned areaEntrySize = 9;
+    std::array<uint8_t, maxAreas * areaEntrySize> areaInfos{};
     bool hasExtraWord_ = false;
 };
 } // namespace libsiedler2

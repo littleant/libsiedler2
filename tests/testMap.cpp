@@ -117,6 +117,8 @@ BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
     using libsiedler2::MapLayer;
     for(unsigned i = 0; i <= static_cast<unsigned>(MapLayer::Lakes); ++i)
         BOOST_TEST_REQUIRE(map.hasLayer(static_cast<MapLayer>(i)));
+    map.getHeader().setArea(249, {libsiedler2::MapArea::Type::Water, 0x123, 0x234, 0x12345678});
+    map.getHeader().setMarkedInvalid(true);
     map.setMapDataAt(MapLayer::Altitude, 10, 5);
     map.setMapDataAt(MapLayer::Altitude, 13, 17, 42);
     map.setMapDataAt(MapLayer::Resources, 11, 7);
@@ -129,6 +131,13 @@ BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
     BOOST_TEST_REQUIRE(libsiedler2::load(tmpMap.filePath, act) == 0);
     const auto* newMap = dynamic_cast<const libsiedler2::ArchivItem_Map*>(act[0]);
     BOOST_TEST_REQUIRE(newMap);
+    BOOST_TEST(newMap->getHeader().isMarkedInvalid());
+    BOOST_TEST((newMap->getHeader().getArea(0).type == libsiedler2::MapArea::Type::Unused));
+    const libsiedler2::MapArea area = newMap->getHeader().getArea(249);
+    BOOST_TEST((area.type == libsiedler2::MapArea::Type::Water));
+    BOOST_TEST(area.x == 0x123);
+    BOOST_TEST(area.y == 0x234);
+    BOOST_TEST(area.size == 0x12345678u);
     BOOST_TEST(newMap->getMapDataAt(MapLayer::Altitude, 10) == 5);
     BOOST_TEST(newMap->getMapDataAt(MapLayer::Altitude, 13, 17) == 42);
     BOOST_TEST(newMap->getMapDataAt(MapLayer::Resources, 11) == 7);

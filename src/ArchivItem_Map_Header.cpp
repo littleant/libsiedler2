@@ -278,3 +278,31 @@ void libsiedler2::ArchivItem_Map_Header::getPlayerHQ(const uint32_t player, uint
     x = playerHQx[player];
     y = playerHQy[player];
 }
+
+libsiedler2::MapArea libsiedler2::ArchivItem_Map_Header::getArea(const unsigned index) const
+{
+    if(index >= maxAreas)
+        throw std::range_error("Only " + std::to_string(maxAreas) + " areas allowed!");
+    const uint8_t* entry = &areaInfos[index * areaEntrySize];
+    MapArea area;
+    area.type = static_cast<MapArea::Type>(entry[0]);
+    area.x = static_cast<uint16_t>(entry[1] | (entry[2] << 8));
+    area.y = static_cast<uint16_t>(entry[3] | (entry[4] << 8));
+    for(unsigned i = 0; i < 4; i++)
+        area.size |= static_cast<uint32_t>(entry[5 + i]) << (8 * i);
+    return area;
+}
+
+void libsiedler2::ArchivItem_Map_Header::setArea(const unsigned index, const MapArea& area)
+{
+    if(index >= maxAreas)
+        throw std::range_error("Only " + std::to_string(maxAreas) + " areas allowed!");
+    uint8_t* entry = &areaInfos[index * areaEntrySize];
+    entry[0] = static_cast<uint8_t>(area.type);
+    entry[1] = static_cast<uint8_t>(area.x);
+    entry[2] = static_cast<uint8_t>(area.x >> 8);
+    entry[3] = static_cast<uint8_t>(area.y);
+    entry[4] = static_cast<uint8_t>(area.y >> 8);
+    for(unsigned i = 0; i < 4; i++)
+        entry[5 + i] = static_cast<uint8_t>(area.size >> (8 * i));
+}
