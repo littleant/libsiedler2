@@ -11,6 +11,10 @@
 #include "s25util/tmpFile.h"
 #include <boost/filesystem.hpp>
 #include <boost/test/unit_test.hpp>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace bfs = boost::filesystem;
 
@@ -49,6 +53,27 @@ BOOST_AUTO_TEST_CASE(ReadFaultyWLD)
     BOOST_TEST_REQUIRE(libsiedler2::load(mapPath, act) == 0);
     BOOST_TEST_REQUIRE(libsiedler2::write(mapOutPath, act) == 0);
     BOOST_TEST(testFilesEqual(mapOutPath, okMapPath));
+}
+
+BOOST_AUTO_TEST_CASE(ReadMapWithoutEndOfAnimalList)
+{
+    libsiedler2::ArchivItem_Map_Header header;
+    header.setWidth(32);
+    header.setHeight(32);
+    libsiedler2::ArchivItem_Map map;
+    map.init(std::make_unique<libsiedler2::ArchivItem_Map_Header>(header));
+    map.extraInfo = {{1, 2, 3}, {4, 5, 6}};
+    std::stringstream fullFile;
+    BOOST_TEST_REQUIRE(map.write(fullFile) == 0);
+    const std::string content = fullFile.str();
+
+    // Each entry has 5 bytes followed by 1 byte that marks the end. 12 bytes missing make the last layer incomplete
+    for(const unsigned missingBytes : {1, 2, 11, 12})
+    {
+        std::istringstream file(content.substr(0, content.size() - missingBytes));
+        libsiedler2::ArchivItem_Map loadedMap;
+        BOOST_TEST(loadedMap.load(file, false) != 0);
+    }
 }
 
 BOOST_AUTO_TEST_CASE(CreateAndModifyMap)
