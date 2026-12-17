@@ -7,6 +7,7 @@
 #include "libsiedler2/Archiv.h"
 #include "libsiedler2/ArchivItem_Map.h"
 #include "libsiedler2/ArchivItem_Map_Header.h"
+#include "libsiedler2/ErrorCodes.h"
 #include "libsiedler2/libsiedler2.h"
 #include "s25util/tmpFile.h"
 #include <boost/filesystem.hpp>
@@ -73,6 +74,28 @@ BOOST_AUTO_TEST_CASE(ReadMapWithoutEndOfAnimalList)
         std::istringstream file(content.substr(0, content.size() - missingBytes));
         libsiedler2::ArchivItem_Map loadedMap;
         BOOST_TEST(loadedMap.load(file, false) != 0);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(ReadMapWithWrongSize)
+{
+    libsiedler2::ArchivItem_Map_Header header;
+    header.setWidth(32);
+    header.setHeight(32);
+    libsiedler2::ArchivItem_Map map;
+    map.init(std::make_unique<libsiedler2::ArchivItem_Map_Header>(header));
+    std::stringstream fullFile;
+    BOOST_TEST_REQUIRE(map.write(fullFile) == 0);
+
+    constexpr size_t headerSize = 2352;
+    // Width and length of the first layer
+    for(const size_t offset : {headerSize + 6, headerSize + 12})
+    {
+        std::string content = fullFile.str();
+        content[offset]++;
+        std::istringstream file(content);
+        libsiedler2::ArchivItem_Map loadedMap;
+        BOOST_TEST((loadedMap.load(file, false) == libsiedler2::ErrorCode::WRONG_FORMAT));
     }
 }
 
